@@ -85,6 +85,7 @@ workspace_rules = [
 app_rules = [
   { app_id = "com.viture.spacewalker", floating = true },
   { app_id = "org.openvpn.client.app", floating = true },
+  { app_id = "com.wireguard.macos", floating = true },
   { app_id = "com.apple.finder", floating = true },
   { app_id = "jp.naver.line.mac", floating = true },
   { app_id = "com.microsoft.CompanyPortalMac", floating = true },
