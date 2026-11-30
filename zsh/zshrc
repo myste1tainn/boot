@@ -287,24 +287,39 @@ zstyle ':vcs_info:git:*' stagedstr '✚'
 
 add-zsh-hook precmd vcs_info
 
+bindkey -v          # vi mode (explicit — zsh only picks it up from $EDITOR otherwise)
+KEYTIMEOUT=1        # 10ms Esc wait instead of 400ms, so Esc → normal mode is instant
+
+# The block-cursor escape (\e[2 q) lives INSIDE the prompt, wrapped in %{ %}, so zle emits it as
+# part of its own redraw instead of a widget echoing it behind zle's back.
+_vi_cursor=$'%{\e[2 q%}'
 _vi_symbol="%F{magenta}❯%f"
 zle-keymap-select() {
     if [[ $KEYMAP == vicmd ]]; then
         _vi_symbol="%F{yellow}❮%f"
-        echo -ne '\e[2 q'  # block cursor in normal mode
     else
         _vi_symbol="%F{magenta}❯%f"
-        echo -ne '\e[2 q'  # block cursor in insert mode
     fi
     zle reset-prompt
 }
-zle-line-init() {
-    _vi_symbol="%F{magenta}❯%f"
-    echo -ne '\e[2 q'   # block cursor on each new prompt
-    # do NOT call zle reset-prompt here — causes input to vanish on Ghostty
-}
 zle -N zle-keymap-select
-zle -N zle-line-init
+
+# Ctrl+[ — Ghostty/cmux send it as the CSI-u sequence ESC[91;5u rather than a bare ESC. Unbound,
+# zsh takes the ESC as "enter normal mode" and then runs 9 1 ; 5 u as vi commands, where `u` is
+# undo — which wiped the line you had typed. Bind the whole sequence to normal mode.
+# Keep every emacs-style key (^A ^E ^K ^U ^Y ^R ^P ^N ^B ^F ^D ^L, arrows, Alt-word motions…)
+# working in vi INSERT mode. `bindkey -v` swaps the main keymap to the sparse viins one, which
+# has none of them; copy the whole emacs map across, except bare Esc (that must stay vi-cmd-mode).
+() {
+    local line
+    for line in "${(@f)$(bindkey -M emacs)}"; do
+        [[ $line == '"^["'" "* ]] && continue
+        eval "bindkey -M viins $line"
+    done
+}
+
+bindkey -M viins '^[[91;5u' vi-cmd-mode
+bindkey -M emacs '^[[91;5u' vi-cmd-mode
 
 # Restore bindings in vi insert mode (broken by bindkey -v)
 bindkey -M viins '^T' transpose-chars
@@ -312,7 +327,7 @@ bindkey -M viins '^W' backward-kill-word
 bindkey -M viins '^H' backward-delete-char   # backspace
 bindkey -M viins '^?' backward-delete-char   # delete key / backspace in most terminals
 
-PROMPT='%F{cyan}%~%f${vcs_info_msg_0_} ${_vi_symbol} '
+PROMPT='${_vi_cursor}%F{cyan}%~%f${vcs_info_msg_0_} ${_vi_symbol} '
 
 # ── Completion (cached — regenerates at most once per day) ───────────────────
 # Always take the fast path (-C: no compaudit). When the dump is >24h old, rebuild it in a
