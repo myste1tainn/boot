@@ -94,6 +94,7 @@ app_rules = [
   { app_id = "com.apple.systempreferences", floating = true },
   { app_id = "net.pulsesecure.Pulse-Secure", floating = true },
   { app_id = "com.websense.endpoint", floating = true },
+  { app_id = "org.pqrs.Karabiner-Elements.Settings", floating = true },
   { app_id = "com.google.Chrome", title_regex = "^LINE - ", floating = true }, # LINE Chrome extension window
 ]
 
